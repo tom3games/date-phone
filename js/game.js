@@ -865,7 +865,7 @@ function applyLang() {
     const t = document.createElement('div'); t.innerHTML = '<b></b><span></span>'; t.querySelector('b').textContent = L(a); t.querySelector('span').textContent = L(b)
     li.append(pic, t); $('howRules').append(li)
   })
-  $('bAgain').textContent = T('again'); $('bSave').textContent = T('save'); $('bPost').textContent = T('post')
+  $('bAgain').textContent = T('again'); $('bPost').textContent = T('post')
   $('upBtn').textContent = T('up'); $('shoot').textContent = T('shoot'); $('pApp').textContent = T('app')
   $('course').dataset.k = ''; lastFeedKey = ''
 }
@@ -876,7 +876,6 @@ $('bHowClose').onclick = () => show('vTitle')
 $('bLang').onclick = () => { lang = lang === 'ja' ? 'en' : 'ja'; store.set('dp_lang', lang); applyLang() }
 $('bMute').onclick = () => { muted = !muted; store.set('dp_mute', muted ? '1' : '0'); Snd.setMute(muted); $('bMute').classList.toggle('off', muted) }
 $('bMute').classList.toggle('off', muted)
-$('bSave').onclick = () => { if (window.TM) TM.share('save'); $('card').toBlob(b => { if (!b) return; const u = URL.createObjectURL(b), a = document.createElement('a'); a.href = u; a.download = 'date-phone.png'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000) }) }
 $('bPost').onclick = () => { if (window.TM) TM.share('x') }
 
 // ============================================================ ループ
