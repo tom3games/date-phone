@@ -164,3 +164,7 @@ html.inapp-x #phone:not(.up){transform:translateY(calc(105% + var(--inapp-bot,0p
   #howRules li{font-size:12px}.menucard .warn{font-size:12.5px}
   .card{min-height:46px;padding:4px 8px}.card img{width:36px;height:36px}
 }
+.agRow{display:flex;gap:10px;align-items:stretch;justify-content:center;width:100%;flex:none}
+.agRow>:first-child{flex:1 1 auto;min-width:0;width:auto!important}
+.agRow .xSq{flex:none;box-sizing:border-box;width:50px;min-width:0;min-height:0;padding:0;display:grid;place-items:center;border:0;border-radius:6px;background:#000;color:#fff;box-shadow:0 5px 0 #3a3f47,0 8px 16px rgba(0,0,0,.4);text-decoration:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.agRow .xSq svg{width:44%;height:44%;fill:currentColor;stroke:none}
