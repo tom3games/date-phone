@@ -854,7 +854,7 @@ async function drawCard(r) {
 function applyLang() {
   document.documentElement.lang = lang
   $('t1').textContent = T('title1'); $('t2').textContent = T('title2'); $('tSub').textContent = T('sub')
-  $('bStart').textContent = T('start'); $('bHow').textContent = T('how'); $('bLang').textContent = T('lang')
+  $('bStart').textContent = T('start'); $('bHow').setAttribute('aria-label', T('how')); $('bLang').textContent = T('lang')
   $('howH').textContent = T('how'); $('howWarn').textContent = L(DP.HOWTO.warn); $('bHowClose').textContent = T('close'); $('lPrivacy').textContent = T('privacy')
   $('howCredit').textContent = lang === 'en' ? 'Sounds: Gravity Sound (CC BY 4.0), SpringySpringo, Kenney, rubberduck, themightyglider and Wikimedia Commons contributors (CC0 / PD)' : '音: Gravity Sound（CC BY 4.0）、SpringySpringo・Kenney・rubberduck・themightyglider ほか CC0 とパブリックドメインの録音'
   const ruleImg = ['img/h_jito.webp', 'img/h_talk.webp', 'img/h_phone.webp']
