@@ -224,7 +224,7 @@ await t('同じ種なら同じ結果（再現性）', async () => {
   const r = await p.evaluate(() => [dp.sim('human', 77).points, dp.sim('human', 77).points]); expect(r[0] === r[1], r)
 })
 await t('英語に切り替えても遊べて、結果も英語', async () => {
-  await p.click('#bLang')
+  await p.click('#bLang'); await p.click('#langMenu [data-l="en"]')
   const t1 = await p.evaluate(() => document.getElementById('t2').textContent)
   await p.evaluate(() => { dp.dbg.startPlay(false); dp.dbg.pause(); dp.dbg.tick(60 * 3); dp.dbg.render() })
   const bub = await p.evaluate(() => document.getElementById('bubble').textContent)
@@ -237,19 +237,19 @@ await t('英語に切り替えても遊べて、結果も英語', async () => {
 await p.close()
 
 // ---- スマホ縦3サイズ × 全画面で一画面に収まる・彼女の顔が手に持ったスマホに隠れない
-for (const [w, h, name] of [[360, 640, 'small'], [390, 844, 'phone'], [430, 932, 'max']]) {
-  const q = await open(browser, { viewport: { width: w, height: h }, hasTouch: true, isMobile: true }, '?seed=11&notut')
-  const views = {}
+async function sizeWalk(br, w, h, name, qs = '?seed=11&notut', extra = {}) {
+  const q = await open(br, { viewport: { width: w, height: h }, hasTouch: true, isMobile: true, ...extra }, qs)
+  const views = {}, seen = [], ko = /lang=ko/.test(qs)
   views.title = await fit(q); await q.screenshot({ path: `${ROOT}/shots/fit-${name}-title.png` })
   await q.click('#bHow'); views.how = await fit(q); await q.screenshot({ path: `${ROOT}/shots/fit-${name}-how.png` }); await q.click('#bHowClose')
   await q.evaluate(() => { dp.dbg.pause(); dp.dbg.startPlay(false); dp.dbg.tick(60 * 4); dp.dbg.render() })
   views.play = await fit(q); await q.screenshot({ path: `${ROOT}/shots/fit-${name}-play.png` })
   const geo = await q.evaluate(() => { const ph = dp.phoneXY(), hd = dp.dbg.headXY(); return { ph, hd, H: innerHeight, W: innerWidth } })
   await q.evaluate(() => { dp.dbg.calm(); for (let i = 0; i < 5; i++) dp.dbg.notify(); dp.pickUp(); dp.dbg.tick(30); dp.dbg.render() }); await settle(q)
-  views.phone = await fit(q); await q.screenshot({ path: `${ROOT}/shots/fit-${name}-phone.png` })
+  views.phone = await fit(q); seen.push(await q.evaluate(() => document.body.innerText)); await q.screenshot({ path: `${ROOT}/shots/fit-${name}-phone.png` })
   const up = await q.evaluate(() => ({ top: document.getElementById('phone').getBoundingClientRect().top, eye: dp.dbg.toScreen(new (dp.dbg.camera.position.constructor)(0, 1.22, -0.82)).y, upBtn: document.getElementById('upBtn').getBoundingClientRect(), card: dp.cardXY(0) }))
   await q.evaluate(() => { dp.putDown(); let n = 0; while (!dp.state.q && n++ < 9000) dp.dbg.tick(1); dp.dbg.tick(20); dp.dbg.render() }); await settle(q)
-  views.q = await fit(q); await q.screenshot({ path: `${ROOT}/shots/fit-${name}-q.png` })
+  views.q = await fit(q); seen.push(await q.evaluate(() => document.body.innerText)); await q.screenshot({ path: `${ROOT}/shots/fit-${name}-q.png` })
   const chips = await q.evaluate(() => [0, 1, 2].map(i => dp.chipXY(i)))
   await q.evaluate(() => dp.dbg.leave()); await q.evaluate(() => dp.dbg.pause(false)); await q.waitForFunction(() => window.__lastResult, null, { timeout: 15000 }); await q.waitForTimeout(400); await settle(q)
   views.result = await fit(q); await q.screenshot({ path: `${ROOT}/shots/fit-${name}-result.png` })
@@ -260,8 +260,29 @@ for (const [w, h, name] of [[360, 640, 'small'], [390, 844, 'phone'], [430, 932,
   })
   await t(`${name}: スマホを持っても彼女の目が見える（目がスマホの上端より上）`, async () => { expect(up.eye < up.upBtn.top - 4, JSON.stringify(up)); return { eye: Math.round(up.eye), btn: Math.round(up.upBtn.top) } })
   await t(`${name}: はみ出し・エラーなし`, async () => { const o = await overflow(q); expect(o.sw <= o.W && !o.bad.length && !q.errs.length, JSON.stringify(o) + q.errs.join('|')) })
+  if (ko) await t(`${name}: 韓国語の全画面（タイトル・遊び方・通知・質問・結果・X の文）にかな・漢字・「」が残らない`, async () => {
+    seen.push(await q.evaluate(() => { const out = [document.body.innerText]; for (const id of ['vTitle', 'vHow']) { const e = document.getElementById(id); if (e) { const h = e.hidden; e.hidden = false; out.push(e.innerText); e.hidden = h } } out.push(decodeURIComponent(document.getElementById('bPost').href).replace(/&url=.*/, ''), document.getElementById('bLang').textContent); return out.join(' ') }))
+    const bad = seen.filter(x => /[ぁ-んァ-ヶ一-龠「」]/.test(x)).map(x => x.match(/.{0,20}[ぁ-んァ-ヶ一-龠「」].{0,20}/)[0]); expect(!bad.length && /[가-힣]/.test(seen.join('')), bad.join(' / '))
+  })
   await q.close()
 }
+for (const [w, h, name] of [[360, 640, 'small'], [390, 844, 'phone'], [430, 932, 'max']]) await sizeWalk(browser, w, h, name)
+await sizeWalk(browser, 360, 640, 'ko-small', '?seed=11&notut&lang=ko')
+await t('韓国語: 会話・通知・質問・結果の辞書に抜けなし', async () => {
+  const q = await open(browser); const r = await q.evaluate(() => { const bad = [], JP = /[ぁ-んァ-ヶ一-龠]/, seen = new Set(); const w = o => { if (!o || typeof o !== 'object' || seen.has(o)) return; seen.add(o); if (Array.isArray(o) && o.length === 2 && typeof o[0] === 'string' && JP.test(o[0]) && typeof o[1] === 'string' && !JP.test(o[1]) && !(o[0] in window.DPKO)) bad.push(o[0]); for (const k in o) w(o[k]) }; w(window.DP); const m = Object.values(window.DPKO).join('|').match(/.{0,15}[ぁ-んァ-ヶ一-龠「」].{0,15}/); if (m) bad.push(m[0]); return bad }); await q.close()
+  expect(!r.length, r.join(' / '))
+})
+await t('韓国語: ?lang=ko と韓国語の端末は韓国語で開く・言語ボタンで3つから選べる・外を押すと閉じる', async () => {
+  const c1 = await browser.newContext({ locale: 'ko-KR' }); await muteContext(c1); const a = await c1.newPage(); await a.goto(URL0); await a.waitForFunction(() => window.__dpReady)
+  const k1 = await a.evaluate(() => [document.documentElement.lang, document.querySelector('#bStart').textContent, document.querySelector('#bLang').textContent]); await c1.close()
+  const c2 = await browser.newContext({ locale: 'ja-JP' }); await muteContext(c2); const b = await c2.newPage(); await b.goto(URL0 + '?lang=ko'); await b.waitForFunction(() => window.__dpReady)
+  const k2 = await b.evaluate(() => document.documentElement.lang)
+  const seq = []; for (const l of ['ja', 'en', 'ko']) { await b.click('#bLang'); const open = await b.evaluate(() => !document.querySelector('#langMenu').hidden); await b.click(`#langMenu [data-l="${l}"]`); seq.push(await b.evaluate(() => document.documentElement.lang) + (open ? '' : '-menu-not-open')) }
+  await b.click('#bLang'); await b.click('#bHow'); const closed = await b.evaluate(() => [document.querySelector('#langMenu').hidden, document.getElementById('vHow').hidden]); if (!closed[0] || !closed[1]) seq.push('outside-tap:' + closed)
+  await b.click('#bLang'); await b.waitForTimeout(100); await b.screenshot({ path: ROOT + '/shots/v-langmenu.png' })
+  await c2.close()
+  expect(k1[0] === 'ko' && /[가-힣]/.test(k1[1]) && k1[2] === '한국' && k2 === 'ko' && seq.join() === 'ja,en,ko', JSON.stringify({ k1, k2, seq })); return { k1, seq }
+})
 await t('Chromium: 実際には無音', async () => {
   const q = await open(browser); await q.click('#bStart'); await q.waitForTimeout(400)
   const r = await q.evaluate(() => ({ ok: window.__muteOk(), calls: window.__soundCalls }))
@@ -270,7 +291,9 @@ await t('Chromium: 実際には無音', async () => {
 await browser.close()
 
 // ---- WebKit（iPhone 相当）でタッチの通し
-const wb = await webkit.launch(), wp = await open(wb, { isMobile: true, hasTouch: true, deviceScaleFactor: 2 }); wp.__touch = true
+const wb = await webkit.launch()
+await sizeWalk(wb, 390, 844, 'webkit-ko', '?seed=11&notut&lang=ko', { deviceScaleFactor: 2 })
+const wp = await open(wb, { isMobile: true, hasTouch: true, deviceScaleFactor: 2 }); wp.__touch = true
 await t('WebKit: 2本指の touchmove を止める', async () => {
   const r = await wp.evaluate(() => { const e = new Event('touchmove', { cancelable: true, bubbles: true }); Object.defineProperty(e, 'touches', { value: [{}, {}] }); document.body.dispatchEvent(e); return e.defaultPrevented })
   expect(r, r)

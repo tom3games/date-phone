@@ -12,15 +12,15 @@ main{position:fixed;inset:0;height:100%;overflow:hidden;z-index:3}
 /* タイトル: テーブルに立てたコースのメニュー */
 #vTitle{display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:calc(env(safe-area-inset-top) + 62px) 16px calc(calc(env(safe-area-inset-bottom) + var(--inapp-bot,0px)) + 4svh);pointer-events:none;background:linear-gradient(rgba(20,12,10,.55),rgba(20,12,10,0) 42%,rgba(20,12,10,0) 62%,rgba(20,12,10,.7))}
 #vTitle button{pointer-events:auto}
-.menucard{position:relative;background:#f7efe0;color:var(--ink);font-family:"Zen Old Mincho","Hiragino Mincho ProN",serif;box-shadow:0 12px 30px rgba(0,0,0,.5);outline:1.5px solid rgba(122,20,36,.55);outline-offset:-9px}
+.menucard{position:relative;background:#f7efe0;color:var(--ink);font-family:"Zen Old Mincho","Nanum Myeongjo","Hiragino Mincho ProN",serif;box-shadow:0 12px 30px rgba(0,0,0,.5);outline:1.5px solid rgba(122,20,36,.55);outline-offset:-9px}
 .menucard.title{width:min(84vw,330px);padding:20px 22px 18px;text-align:center;transform:rotate(-1.2deg)}
-.mc-top{font-family:"Klee One",sans-serif;font-size:14px;color:var(--wine)}
+.mc-top{font-family:"Klee One","Gaegu",sans-serif;font-size:14px;color:var(--wine)}
 .menucard h1{font-weight:700;line-height:1.15;margin-top:8px}
 .menucard h1 span{display:block;font-size:clamp(17px,5vw,20px)}
 .menucard h1 b{display:block;font-size:clamp(26px,7.8vw,33px);color:var(--wine);letter-spacing:-.02em;margin-top:4px;word-break:keep-all}
 html[lang=en] .menucard h1 b{font-size:clamp(28px,8.6vw,36px)}
 .mc-rule{width:60%;height:1px;background:rgba(122,20,36,.5);margin:12px auto 10px}
-.tsub{font-family:"Klee One",sans-serif;font-size:clamp(14px,4vw,16px);line-height:1.45;color:#5b3a2c;word-break:keep-all;text-wrap:balance}
+.tsub{font-family:"Klee One","Gaegu",sans-serif;font-size:clamp(14px,4vw,16px);line-height:1.45;color:#5b3a2c;word-break:keep-all;text-wrap:balance}
 .tbtns{display:flex;flex-direction:column;align-items:center;gap:12px;width:100%}
 .tbtns .row{display:flex;gap:10px}
 /* いちばん押してほしいボタンだけ厚み（ワインレッドの札） */
@@ -36,7 +36,7 @@ html[lang=en] .menucard h1 b{font-size:clamp(28px,8.6vw,36px)}
 #howRules li{display:flex;align-items:center;gap:10px;font-family:"Hiragino Sans",sans-serif;font-size:clamp(12.5px,3.6vw,14px);line-height:1.4}
 #howRules img{flex:none;width:clamp(50px,14vw,64px);height:clamp(50px,14vw,64px);object-fit:cover;object-position:50% 12%;border-radius:50%;background:#ead9bf}
 #howRules b{display:block;word-break:keep-all;font-family:"Zen Old Mincho",serif;font-size:clamp(16px,4.8vw,19px);color:var(--wine)}
-.menucard .warn{word-break:keep-all;font-family:"Klee One",sans-serif;font-size:14px;line-height:1.45;text-align:center;color:#5b3a2c}
+.menucard .warn{word-break:keep-all;font-family:"Klee One","Gaegu",sans-serif;font-size:14px;line-height:1.45;text-align:center;color:#5b3a2c}
 .small2{font-size:19px;min-height:50px;min-width:160px;align-self:center}
 .foot{word-break:keep-all;display:flex;flex-direction:column;align-items:center;font-family:"Hiragino Sans",sans-serif;font-size:10px;color:#7a6e60;text-align:center;line-height:1.35}
 .foot a{display:inline-flex;align-items:center;min-height:32px;padding:0 10px;color:#3a5a8a;font-size:12px}
@@ -55,14 +55,14 @@ html[lang=en] .menucard h1 b{font-size:clamp(28px,8.6vw,36px)}
 @keyframes banner{0%{opacity:0;transform:translateY(8px)}15%{opacity:1;transform:none}75%{opacity:1}100%{opacity:0}}
 
 /* 彼女の吹き出し */
-.bubble{position:absolute;left:0;top:0;background:#fff;color:#1c1712;font-family:"Klee One",sans-serif;font-size:clamp(17px,5vw,20px);line-height:1.25;padding:7px 13px;border-radius:14px;box-shadow:2px 4px 8px rgba(0,0,0,.35);border:2.5px solid #1c1712;width:max-content;max-width:min(80vw,320px);white-space:normal;word-break:keep-all;overflow-wrap:anywhere;animation:pop .16s ease-out;z-index:3}
+.bubble{position:absolute;left:0;top:0;background:#fff;color:#1c1712;font-family:"Klee One","Gaegu",sans-serif;font-size:clamp(17px,5vw,20px);line-height:1.25;padding:7px 13px;border-radius:14px;box-shadow:2px 4px 8px rgba(0,0,0,.35);border:2.5px solid #1c1712;width:max-content;max-width:min(80vw,320px);white-space:normal;word-break:keep-all;overflow-wrap:anywhere;animation:pop .16s ease-out;z-index:3}
 .bubble::after{content:"";position:absolute;left:var(--tail,50%);bottom:-13px;margin-left:-7px;border:7px solid transparent;border-top:10px solid #1c1712}
 .bubble.fact{background:#fff8e6}
 .bubble.q{background:#fff;border-color:var(--wine);color:var(--wine);font-size:clamp(18px,5.4vw,22px)}
 .bubble.cold{background:#e6eef6;border-color:#2c4f78;color:#1f3a5c}
 .bubble.muffled{background:#ece8e2;color:#8e857a;border-color:#8e857a;font-style:normal;filter:blur(.4px)}
 @keyframes pop{from{transform:scale(.6);opacity:0}to{transform:scale(1);opacity:1}}
-.hint{position:absolute;left:16px;right:16px;bottom:calc(calc(env(safe-area-inset-bottom) + var(--inapp-bot,0px)) + 34svh);text-align:center;font-family:"Klee One",sans-serif;font-size:clamp(18px,5.4vw,22px);line-height:1.25;color:#fff;text-shadow:0 2px 0 #000,0 0 10px #000,0 0 3px #000;white-space:pre-line;z-index:4;pointer-events:none}
+.hint{position:absolute;left:16px;right:16px;bottom:calc(calc(env(safe-area-inset-bottom) + var(--inapp-bot,0px)) + 34svh);text-align:center;font-family:"Klee One","Gaegu",sans-serif;font-size:clamp(18px,5.4vw,22px);line-height:1.25;color:#fff;text-shadow:0 2px 0 #000,0 0 10px #000,0 0 3px #000;white-space:pre-line;z-index:4;pointer-events:none}
 .hint.over{bottom:calc(52svh + 64px)}
 .hint.over,.hint.warn{left:50%;right:auto;transform:translateX(-50%);width:max-content;max-width:calc(100vw - 32px);padding:6px 14px;border-radius:10px;background:rgba(14,9,7,.72)}
 .hint.warn{color:#ffd36a;font-size:clamp(22px,6.4vw,27px)}
@@ -83,7 +83,7 @@ html[lang=en] .menucard h1 b{font-size:clamp(28px,8.6vw,36px)}
 /* 答え（自分の返事の吹き出し） */
 #chips{position:absolute;left:16px;width:min(60vw,250px);bottom:calc(calc(env(safe-area-inset-bottom) + var(--inapp-bot,0px)) + 18svh);display:flex;flex-direction:column;gap:9px;pointer-events:auto;z-index:4}
 #chips::before{content:"";display:block;height:4px;border-radius:2px;background:linear-gradient(90deg,#fbecd2 calc(var(--left,1) * 100%),rgba(255,255,255,.2) 0);margin-bottom:2px}
-.chip{min-height:48px;padding:6px 16px;border-radius:24px 24px 24px 6px;background:#fbecd2;color:var(--ink);font-family:"Klee One",sans-serif;font-size:clamp(17px,5vw,20px);text-align:left;box-shadow:0 3px 8px rgba(0,0,0,.45);border:2px solid #5b3a2c;animation:pop .18s ease-out backwards}
+.chip{min-height:48px;padding:6px 16px;border-radius:24px 24px 24px 6px;background:#fbecd2;color:var(--ink);font-family:"Klee One","Gaegu",sans-serif;font-size:clamp(17px,5vw,20px);text-align:left;box-shadow:0 3px 8px rgba(0,0,0,.45);border:2px solid #5b3a2c;animation:pop .18s ease-out backwards}
 .chip:nth-child(3){animation-delay:.05s}.chip:nth-child(4){animation-delay:.1s}
 .chip:active{background:#f3d9b0}
 
@@ -153,7 +153,7 @@ html.inapp-x #phone:not(.up){transform:translateY(calc(105% + var(--inapp-bot,0p
 @keyframes flick{30%{transform:scale(.92,1.06) skewX(3deg)}60%{transform:scale(1.04,.96) skewX(-2deg)}}
 #boot .buzz{animation:bz 1.6s linear infinite}
 @keyframes bz{0%,60%,100%{transform:none}64%{transform:translateX(-2px)}68%{transform:translateX(2px)}72%{transform:translateX(-2px)}76%{transform:translateX(2px)}}
-#boot p{font-family:"Klee One",sans-serif;font-size:18px}
+#boot p{font-family:"Klee One","Gaegu",sans-serif;font-size:18px}
 .boot-bar{width:160px;height:4px;background:rgba(255,255,255,.15);border-radius:2px;overflow:hidden}
 .boot-bar i{display:block;height:100%;background:#c9a35a;transform:scaleX(0);transform-origin:0 50%;transition:transform .25s}
 #bootErr{position:fixed;left:8px;right:8px;bottom:8px;z-index:30;background:#fff;color:#b00;font:12px/1.4 monospace;white-space:pre-wrap;padding:10px;border-radius:8px}
@@ -176,3 +176,5 @@ html.inapp-x #phone:not(.up){transform:translateY(calc(105% + var(--inapp-bot,0p
 
 /* 背の低い画面: スタート画面の広告の上下の余白を詰める（広告の枠 #tmStartAd は横丁が足す） */
 @media (max-height:720px){#tmStartAd{margin-top:26px!important;margin-bottom:12px!important}}
+/* 韓国語: 日本語のフォントにハングルが無いので、韓国語のフォントを先に（2026-12-02） */
+:lang(ko) body{font-family:"Gothic A1","Apple SD Gothic Neo","Malgun Gothic",sans-serif;word-break:keep-all}

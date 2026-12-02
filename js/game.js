@@ -11,8 +11,23 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v))
 const lerp = (a, b, k) => a + (b - a) * k
 const store = { get(k) { try { return localStorage.getItem(k) } catch (e) { return null } }, set(k, v) { try { localStorage.setItem(k, v) } catch (e) {} } }
 const params = new URLSearchParams(location.search)
-let lang = params.get('lang') || store.get('dp_lang') || ((navigator.language || 'ja').toLowerCase().startsWith('ja') ? 'ja' : 'en')
-const L = p => p ? p[lang === 'en' ? 1 : 0] : ''
+// 言語: ?lang=ko などで固定して開ける。無ければ保存値、無ければ端末の言語（2026-12-02 韓国語版）
+const LANGS = ['ja', 'en', 'ko'], LANG_LABEL = { ja: 'JA', en: 'EN', ko: '한국' }
+let lang = (q => LANGS.includes(q) ? q : LANGS.includes(store.get('dp_lang')) ? store.get('dp_lang') : (n => n.startsWith('ja') ? 'ja' : n.startsWith('ko') ? 'ko' : 'en')((navigator.language || 'ja').toLowerCase()))((params.get('lang') || '').slice(0, 2))
+// 韓国語は ko.js の辞書（日本語の文がキー）。訳が無い文は英語で出す
+const L = p => p ? (lang === 'ko' ? (window.DPKO[p[0]] ?? p[1]) : p[lang === 'en' ? 1 : 0]) : ''
+const S3 = (ja, en, ko) => lang === 'ja' ? ja : lang === 'ko' ? ko : en
+// 言語: ボタンで3つの一覧を開いて選ぶ。外を押すと閉じ、その1回は下に通さない（2026-12-02）
+const LANG_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true" style="width:16px;height:16px;margin-right:4px;fill:none;stroke:currentColor;stroke-width:2;flex:none;vertical-align:middle"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.2 3 14.8 0 18M12 3c-3 3.2-3 14.8 0 18"/></svg>'
+function langMenu(open) { const m = document.getElementById('langMenu'), b = document.getElementById('bLang'); m.hidden = !open; b.setAttribute('aria-expanded', String(open)); if (!open) return; const r = b.getBoundingClientRect(), mh = m.offsetHeight, mw = m.offsetWidth; let top = r.bottom + 6; if (top + mh > innerHeight - 4) top = Math.max(4, r.top - mh - 6); m.style.top = Math.round(top) + 'px'; if (r.right - mw < 4) { m.style.left = Math.round(Math.max(4, r.left)) + 'px'; m.style.right = 'auto' } else { m.style.right = Math.max(4, Math.round(innerWidth - r.right)) + 'px'; m.style.left = 'auto' } }
+function langButton() { document.getElementById('bLang').innerHTML = LANG_ICON + LANG_LABEL[lang]; document.querySelectorAll('#langMenu [data-l]').forEach(b => b.setAttribute('aria-checked', String(b.dataset.l === lang))) }
+function bindLangMenu(pick) {
+  document.getElementById('bLang').addEventListener('click', e => { e.stopPropagation(); langMenu(document.getElementById('langMenu').hidden) })
+  document.querySelectorAll('#langMenu [data-l]').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); langMenu(false); pick(b.dataset.l) }))
+  const shut = e => { const m = document.getElementById('langMenu'); if (m.hidden || e.target.closest('#langMenu,#bLang')) return; if (e.type === 'click') langMenu(false); e.preventDefault(); e.stopPropagation() }
+  for (const ev of ['pointerdown', 'mousedown', 'touchstart', 'click']) document.addEventListener(ev, shut, { capture: true, passive: false })
+}
+
 const T = k => L(DP.T[k])
 function mulberry(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296 } }
 let SIM = false
@@ -765,7 +780,7 @@ async function showResult() {
   if (window.TM) TM.end(r.points, r.verdict === 'good')
   await drawCard(r)
   fitCard()
-  const text = lang === 'en'
+  const text = lang === 'ko' ? `데이트 중 폰 ${r.phoneSec}분·좋아요 ${r.likes}. ${L(DP.VERDICT[r.verdict])}. 그녀의 게시물은 좋아요 ${r.herLikes.toLocaleString()}개. #데이트중의폰` : lang === 'en'
     ? `Phone time on my date: ${r.phoneSec} min. Likes ${r.likes}. ${L(DP.VERDICT[r.verdict])}. Her post got ${r.herLikes.toLocaleString()} likes. #PhoneOnAFirstDate`
     : `デート中のスマホ ${r.phoneSec}分・いいね${r.likes}。${L(DP.VERDICT[r.verdict])}。彼女の投稿は${r.herLikes.toLocaleString()}いいね。 #デート中のスマホ`
   $('bPost').href = 'https://x.com/intent/post?text=' + encodeURIComponent(text) + '&url=' + encodeURIComponent('https://tom3games.com/play/date-phone/')
@@ -784,20 +799,20 @@ function rrect(x, a, b, w, h, r) { x.beginPath(); x.moveTo(a + r, b); x.arcTo(a 
 // 結果: スマホの「スクリーンタイム」の画面＋彼女の投稿
 async function drawCard(r) {
   const c = $('card'), x = c.getContext('2d'), W = 720, H = CARD_H
-  const sans = '"Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", system-ui, sans-serif'
-  const min = '"Zen Old Mincho", "Hiragino Mincho ProN", serif'
+  const sans = '"Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Gothic A1", "Apple SD Gothic Neo", system-ui, sans-serif'
+  const min = '"Zen Old Mincho", "Nanum Myeongjo", "Hiragino Mincho ProN", "AppleMyungjo", serif'
   try { await document.fonts.load('700 40px "Zen Old Mincho"') } catch (e) {}
   x.fillStyle = '#f2f2f6'; x.fillRect(0, 0, W, H)
   x.textBaseline = 'alphabetic'
   x.fillStyle = '#111'; x.textAlign = 'left'
-  x.font = `700 46px ${sans}`; x.fillText(lang === 'en' ? 'Screen Time' : 'スクリーンタイム', 40, 82)
-  x.font = `500 24px ${sans}`; x.fillStyle = '#6b6b72'; x.fillText(lang === 'en' ? `Tonight's date  7:00 - 9:00 PM  with ${r.name}` : `今夜のデート　19:00〜21:00　${r.name}さんと`, 40, 122)
+  x.font = `700 46px ${sans}`; x.fillText(S3('スクリーンタイム', 'Screen Time', '스크린 타임'), 40, 82)
+  x.font = `500 24px ${sans}`; x.fillStyle = '#6b6b72'; x.fillText(S3(`今夜のデート　19:00〜21:00　${r.name}さんと`, `Tonight's date  7:00 - 9:00 PM  with ${r.name}`, `오늘 밤 데이트  19:00~21:00  ${r.name} 씨와`), 40, 122)
   // 合計
   rrect(x, 28, 146, W - 56, 290, 22); x.fillStyle = '#fff'; x.fill()
-  x.fillStyle = '#6b6b72'; x.font = `600 22px ${sans}`; x.fillText(lang === 'en' ? 'PHONE DURING THE DATE' : 'デート中のスマホ', 56, 190)
-  x.fillStyle = '#111'; x.font = `700 72px ${sans}`; x.fillText(lang === 'en' ? `${r.phoneSec} min` : `${r.phoneSec}分`, 54, 262)
+  x.fillStyle = '#6b6b72'; x.font = `600 22px ${sans}`; x.fillText(S3('デート中のスマホ', 'PHONE DURING THE DATE', '데이트 중의 폰'), 56, 190)
+  x.fillStyle = '#111'; x.font = `700 72px ${sans}`; x.fillText(S3(`${r.phoneSec}分`, `${r.phoneSec} min`, `${r.phoneSec}분`), 54, 262)
   const tot = r.left ? r.sec : 120
-  x.fillStyle = '#6b6b72'; x.font = `500 22px ${sans}`; x.fillText(lang === 'en' ? `of ${tot} min` : `${tot}分のうち`, 56, 294)
+  x.fillStyle = '#6b6b72'; x.font = `500 22px ${sans}`; x.fillText(S3(`${tot}分のうち`, `of ${tot} min`, `${tot}분 중`), 56, 294)
   // 料理ごとの棒
   const gx = 60, gy = 312, gw = W - 120, gh = 80, bw = gw / 4 - 26
   x.strokeStyle = '#e4e4ea'; x.lineWidth = 2; x.beginPath(); x.moveTo(gx, gy + gh); x.lineTo(gx + gw, gy + gh); x.stroke()
@@ -809,11 +824,11 @@ async function drawCard(r) {
   x.textAlign = 'left'
   // 内訳の行
   const rows = [
-    [lang === 'en' ? 'Likes you checked' : '見たいいね', r.likes.toLocaleString()],
-    [lang === 'en' ? 'Times she caught you' : '見つかった', lang === 'en' ? `${r.caught}` : `${r.caught}回`],
-    [lang === 'en' ? 'Questions you got right' : '話をちゃんと聞けた', `${r.right} / ${r.asked}`],
+    [S3('見たいいね', 'Likes you checked', '본 좋아요'), r.likes.toLocaleString()],
+    [S3('見つかった', 'Times she caught you', '들킨 횟수'), S3(`${r.caught}回`, `${r.caught}`, `${r.caught}번`)],
+    [S3('話をちゃんと聞けた', 'Questions you got right', '이야기를 제대로 들음'), `${r.right} / ${r.asked}`],
   ]
-  if (r.grabs) rows.push([lang === 'en' ? 'Hand moved on its own' : '手が勝手に', lang === 'en' ? `${r.grabs}x` : `${r.grabs}回`])
+  if (r.grabs) rows.push([S3('手が勝手に', 'Hand moved on its own', '손이 멋대로'), S3(`${r.grabs}回`, `${r.grabs}x`, `${r.grabs}번`)])
   rrect(x, 28, 452, W - 56, 26 + rows.length * 54, 22); x.fillStyle = '#fff'; x.fill()
   rows.forEach(([a, b], i) => {
     const y = 494 + i * 54
@@ -828,13 +843,13 @@ async function drawCard(r) {
   const face = await loadImg('img/' + (r.verdict === 'good' ? 'h_smitten' : r.verdict === 'mid' ? 'h_talk' : r.left ? 'h_leave' : 'h_jito') + '.webp')
   x.save(); x.beginPath(); x.arc(92, py + 64, 38, 0, 7); x.clip(); x.fillStyle = '#f4e3d0'; x.fillRect(54, py + 26, 76, 76); if (face) { const s = 76 / face.width * 1.6; x.drawImage(face, 92 - face.width * s / 2, py + 26 - 4, face.width * s, face.height * s) } x.restore()
   x.fillStyle = '#111'; x.font = `700 26px ${sans}`; x.fillText(r.name, 146, py + 58)
-  x.fillStyle = '#6b6b72'; x.font = `500 21px ${sans}`; x.fillText(lang === 'en' ? 'posted just now' : 'たった今', 146, py + 88)
+  x.fillStyle = '#6b6b72'; x.font = `500 21px ${sans}`; x.fillText(S3('たった今', 'posted just now', '방금 전'), 146, py + 88)
   x.fillStyle = '#111'; x.font = `500 28px ${sans}`
   let line = r.herPost, fs = 28; while (x.measureText(line).width > W - 120 && fs > 18) { fs--; x.font = `500 ${fs}px ${sans}` }
   x.fillText(line, 56, py + 150)
   heart(x, 72, py + 202, 34, '#e5484d')
   x.fillStyle = '#e5484d'; x.font = `700 34px ${sans}`; x.fillText(r.herLikes.toLocaleString(), 98, py + 214)
-  x.fillStyle = '#6b6b72'; x.font = `500 20px ${sans}`; x.textAlign = 'right'; x.fillText(lang === 'en' ? `yours: ${r.likes.toLocaleString()}` : `あなたのいいね ${r.likes.toLocaleString()}`, W - 56, py + 212)
+  x.fillStyle = '#6b6b72'; x.font = `500 20px ${sans}`; x.textAlign = 'right'; x.fillText(S3(`あなたのいいね ${r.likes.toLocaleString()}`, `yours: ${r.likes.toLocaleString()}`, `내 좋아요 ${r.likes.toLocaleString()}`), W - 56, py + 212)
   // 判定のハンコと称号
   x.save(); x.translate(W - 170, 236); x.rotate(-0.16)
   const vcol = r.verdict === 'good' ? '#2f8f5b' : r.verdict === 'mid' ? '#c98a12' : '#c2342e'
@@ -846,17 +861,19 @@ async function drawCard(r) {
   x.restore()
   x.textAlign = 'center'; x.fillStyle = '#111'; x.font = `700 40px ${min}`
   x.fillText(r.title, W / 2, py + 236 + 62)
-  x.font = `600 24px ${sans}`; x.fillStyle = '#6b6b72'; x.fillText((lang === 'en' ? 'Score ' : '点数 ') + r.points.toLocaleString(), W / 2, py + 236 + 98)
-  x.textAlign = 'right'; x.font = `600 20px ${min}`; x.fillStyle = 'rgba(0,0,0,.6)'; x.fillText(lang === 'en' ? 'Phone on a First Date' : 'デート中のスマホ、バレたら冷める', W - 24, H - 8)
+  x.font = `600 24px ${sans}`; x.fillStyle = '#6b6b72'; x.fillText(S3('点数 ', 'Score ', '점수 ') + r.points.toLocaleString(), W / 2, py + 236 + 98)
+  x.textAlign = 'right'; x.font = `600 20px ${min}`; x.fillStyle = 'rgba(0,0,0,.6)'; x.fillText(S3('デート中のスマホ、バレたら冷める', 'Phone on a First Date', '데이트 중에 폰 보다 걸리면 식는다'), W - 24, H - 8)
 }
 
 // ============================================================ ボタン
 function applyLang() {
   document.documentElement.lang = lang
+  { const m = document.querySelector('.mc-top'); if (m) m.textContent = lang === 'ko' ? '오늘의 2인석' : '本日のふたり席' }
+  if ($('bMute')) $('bMute').setAttribute('aria-label', S3('音', 'Sound', '소리'))
   $('t1').textContent = T('title1'); $('t2').textContent = T('title2'); $('tSub').textContent = T('sub')
-  $('bStart').textContent = T('start'); $('bHow').setAttribute('aria-label', T('how')); $('bLang').textContent = T('lang')
+  $('bStart').textContent = T('start'); $('bHow').setAttribute('aria-label', T('how')); langButton()
   $('howH').textContent = T('how'); $('howWarn').textContent = L(DP.HOWTO.warn); $('bHowClose').textContent = T('close'); $('lPrivacy').textContent = T('privacy')
-  $('howCredit').textContent = lang === 'en' ? 'Sounds: Gravity Sound (CC BY 4.0), SpringySpringo, Kenney, rubberduck, themightyglider and Wikimedia Commons contributors (CC0 / PD)' : '音: Gravity Sound（CC BY 4.0）、SpringySpringo・Kenney・rubberduck・themightyglider ほか CC0 とパブリックドメインの録音'
+  $('howCredit').textContent = lang === 'ko' ? '소리: Gravity Sound (CC BY 4.0), SpringySpringo·Kenney·rubberduck·themightyglider·Wikimedia Commons 기여자 (CC0 / 퍼블릭 도메인)' : lang === 'en' ? 'Sounds: Gravity Sound (CC BY 4.0), SpringySpringo, Kenney, rubberduck, themightyglider and Wikimedia Commons contributors (CC0 / PD)' : '音: Gravity Sound（CC BY 4.0）、SpringySpringo・Kenney・rubberduck・themightyglider ほか CC0 とパブリックドメインの録音'
   const ruleImg = ['img/h_jito.webp', 'img/h_talk.webp', 'img/h_phone.webp']
   $('howRules').innerHTML = ''
   DP.HOWTO.rules.forEach(([a, b], i) => {
@@ -873,7 +890,7 @@ $('bStart').onclick = begin
 $('bAgain').onclick = begin
 $('bHow').onclick = () => { firstTouch(); show('vHow') }
 $('bHowClose').onclick = () => show('vTitle')
-$('bLang').onclick = () => { lang = lang === 'ja' ? 'en' : 'ja'; store.set('dp_lang', lang); applyLang() }
+bindLangMenu(l => { lang = l; store.set('dp_lang', lang); applyLang() })
 $('bMute').onclick = () => { muted = !muted; store.set('dp_mute', muted ? '1' : '0'); Snd.setMute(muted); $('bMute').classList.toggle('off', muted) }
 $('bMute').classList.toggle('off', muted)
 $('bPost').onclick = () => { if (window.TM) TM.share('x') }
